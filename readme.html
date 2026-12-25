@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real Life – README</title>
+<style>
+  :root { --bg:#0e111b; --panel:#161b29; --fg:#e6ecf5; --muted:#9aa7bd; --accent:#ffd166; --code:#0b0f18; --border:#26304a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px;
+           padding: 10px 16px; background: rgba(14,17,27,.92); border-bottom: 1px solid var(--border);
+           -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 600; color: var(--accent); }
+  header .spacer { flex: 1; }
+  header button { padding: 8px 14px; font: inherit; font-size: 14px; color: #111; background: var(--accent);
+                  border: 0; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  header button.ghost { background: transparent; color: var(--fg); border: 1px solid var(--border); font-weight: 400; }
+  header button:hover { filter: brightness(1.1); }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 0; flex: 1; min-height: 0; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .pane { overflow: auto; padding: 20px 24px; min-height: 0; }
+  .pane + .pane { border-left: 1px solid var(--border); background: var(--code); }
+  @media (max-width: 900px) { .pane + .pane { border-left: 0; border-top: 1px solid var(--border); } }
+  .pane h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 14px; }
+  article h1, article h2, article h3 { color: var(--accent); line-height: 1.25; }
+  article h1 { font-size: 22px; margin: 0 0 12px; }
+  article h2 { font-size: 17px; margin: 26px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  article h3 { font-size: 15px; margin: 18px 0 6px; color: #ffd98a; }
+  article p, article li { font-size: 14.5px; line-height: 1.6; }
+  article a { color: #6cb8ff; }
+  article ul, article ol { padding-left: 22px; }
+  article code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px;
+                 background: #1e2536; padding: 1px 6px; border-radius: 5px; }
+  article pre { background: #060911; border: 1px solid var(--border); border-radius: 8px;
+                padding: 12px 14px; overflow: auto; }
+  article pre code { background: transparent; padding: 0; font-size: 13px; }
+  article table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; font-size: 14px; }
+  article th, article td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
+  article th { background: #1a2233; }
+  article blockquote { margin: 12px 0; padding: 8px 14px; border-left: 3px solid var(--accent);
+                       background: #1a2030; color: #cfd8e6; border-radius: 0 6px 6px 0; }
+  article hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
+  textarea { width: 100%; height: 100%; min-height: 60vh; resize: vertical;
+             font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px;
+             color: #d5e2f0; background: #060911; border: 1px solid var(--border);
+             border-radius: 8px; padding: 12px 14px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+           padding: 10px 18px; border-radius: 8px; background: #2a9d8f; color: #fff;
+           font-size: 14px; opacity: 0; pointer-events: none; transition: all .25s; }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Real Life — README</h1>
+  <span class="spacer"></span>
+  <button id="btn-download">⬇ Scarica README.md</button>
+  <button class="ghost" id="btn-copy">Copia markdown</button>
+</header>
+<main>
+  <section class="pane">
+    <h2>Anteprima</h2>
+    <article id="render"></article>
+  </section>
+  <section class="pane">
+    <h2>Sorgente Markdown</h2>
+    <textarea id="src" spellcheck="false"></textarea>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const MD = String.raw`# Real Life – README
+
+Guida all'installazione e all'avvio del gioco **Real Life** (MapLibre 3D + three.js + multiplayer WebSocket).
+
+---
+
+## 1. Prerequisiti
+
+- **Node.js** 18 LTS o superiore (consigliata 20 LTS) – <https://nodejs.org>
+- **npm** (incluso con Node.js)
+- Browser moderno con **WebGL2** (Chrome, Edge, Firefox, Safari recenti)
+- Connessione a Internet (tile e DEM online: \`tiles.openfreemap.org\`, \`s3.amazonaws.com\`)
+
+Verifica:
+
+\`\`\`bash
+node -v
+npm -v
+\`\`\`
+
+---
+
+## 2. Installazione delle dipendenze
+
+### 2.1 Inizializza il progetto (solo la prima volta)
+
+\`\`\`bash
+npm init -y
+\`\`\`
+
+### 2.2 Installa i pacchetti necessari
+
+\`\`\`bash
+npm install express ws maplibre-gl@5 three
+\`\`\`
+
+- \`express\` – server HTTP per i file statici
+- \`ws\` – server WebSocket per il multiplayer
+- \`maplibre-gl\` – mappa 3D (servita da \`/vendor\`)
+- \`three\` – modelli 3D (serviti da \`/three\`)
+
+### 2.3 (Opzionale) Tunnel Cloudflare per giocare su Internet
+
+\`\`\`bash
+npm install cloudflared
+\`\`\`
+
+### 2.4 Struttura attesa
+
+\`\`\`
+node_modules/
+  maplibre-gl/dist/maplibre-gl.js
+  maplibre-gl/dist/maplibre-gl.css
+  maplibre-gl/dist/maplibre-gl-worker.mjs   ← se manca, vedi §6
+  three/build/three.module.js
+public/
+  index.html
+  game.js
+server.js
+package.json
+\`\`\`
+
+> \`index.html\` e \`game.js\` devono stare in \`public/\`, perché \`server.js\` serve solo quella cartella.
+
+---
+
+## 3. Avvio in LAN (rete di casa)
+
+\`\`\`bash
+node server.js
+\`\`\`
+
+Output tipico:
+
+\`\`\`
+Real Life su http://localhost:3000
+Rete di casa:   http://192.168.1.42:3000
+\`\`\`
+
+- Stesso PC: <http://localhost:3000>
+- Altri dispositivi sulla stessa Wi-Fi: \`http://<IP-del-PC>:3000\`
+
+**Se non si connette:**
+
+- Windows: Firewall di Windows Defender → Consenti app → aggiungi \`node.exe\`
+- macOS: Sicurezza e Privacy → Firewall → consenti \`node\`
+- Linux: \`sudo ufw allow 3000/tcp\`
+- Telefono e PC devono essere sulla stessa sottorete
+
+> I sensori del telefono (inclinazione) funzionano solo in HTTPS. In LAN via \`http://\` il browser li blocca: usa il tunnel Cloudflare (§4).
+
+---
+
+## 4. Avvio su Internet (tunnel Cloudflare)
+
+\`\`\`bash
+node server.js -internet
+\`\`\`
+
+Output:
+
+\`\`\`
+Internet:       https://xxxx-yyyy-zzzz.trycloudflare.com
+\`\`\`
+
+Condividi quel link \`https://…trycloudflare.com\` con gli amici. Nessuna apertura di porte sul router, nessun IP statico, nessun certificato.
+
+Note:
+
+- Il link cambia a ogni riavvio.
+- \`Ctrl+C\` chiude server e tunnel insieme.
+- Con il tunnel attivo i sensori del telefono funzionano (HTTPS).
+
+---
+
+## 5. Comandi in gioco
+
+| Azione | Tasto predefinito |
+|---|---|
+| Muoversi | \`W\` \`A\` \`S\` \`D\` o frecce |
+| Sprint (a piedi) | \`Shift\` |
+| Sali/scendi dal veicolo | \`F\` |
+| Sali/scendi di quota (aereo/elicottero) | \`Spazio\` / \`C\` |
+| Apri/chiudi chat | \`F1\` |
+| Scrivi in chat (chat aperta) | \`Invio\` |
+| Zoom | \`+\` / \`-\` |
+| Teletrasporto: Milano / Valdilana / Como | \`1\` / \`2\` / \`3\` |
+| Menu | \`Esc\` |
+| Guardarsi intorno col mouse | Clic sulla mappa (pointer lock) |
+
+- **Telefono/tablet**: joystick a sinistra, pulsanti azione a destra, trascina sulla mappa per guardarti intorno, due dita per lo zoom. Sensori di inclinazione dal menu → Controlli.
+- **Controller**: levetta sinistra muove, destra guarda, \`A\` sale/scende, \`X\` sprint, \`RB\`/\`LB\` quota, \`Y\` chat, \`Start\` menu.
+
+Tutti i tasti sono rimappabili dal menu → Tastiera. Le impostazioni sono salvate in \`localStorage\`.
+
+---
+
+## 6. Risoluzione dei problemi
+
+### Schermo blu / mappa che non appare
+
+1. F12 → Console: cerca \`maplibregl is not defined\`, \`404\`, \`WebGL\`, \`Failed to fetch\`.
+2. F12 → Network: \`maplibre-gl.js\`, \`maplibre-gl.css\`, \`maplibre-gl-worker.mjs\` devono restituire **200**.
+3. Se manca il worker (MapLibre 4+/6):
+
+   \`\`\`bash
+   cp node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs public/vendor/
+   cp node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs public/vendor/
+   \`\`\`
+
+   e in cima a \`game.js\`, prima di \`new maplibregl.Map\`, aggiungi:
+
+   \`\`\`js
+   maplibregl.setWorkerUrl('/vendor/maplibre-gl-worker.mjs');
+   \`\`\`
+
+4. Se lo stile remoto non risponde, prova temporaneamente:
+
+   \`\`\`js
+   style: 'https://demotiles.maplibre.org/style.json'
+   \`\`\`
+
+5. Verifica WebGL2 nella console:
+
+   \`\`\`js
+   document.createElement('canvas').getContext('webgl2')
+   \`\`\`
+
+   Se restituisce \`null\`, abilita l'accelerazione hardware.
+
+### Il gioco va a scatti
+
+Menu → Video → preset **Media** o **Bassa**. Riduci anche Risoluzione, Limite FPS, Distanza a cui si vedono gli altri.
+
+### Un altro giocatore non lo vedo
+
+- Stesso server (stesso link/IP:porta).
+- In alto a destra deve dire \`● Online: N\`. Se dice \`○ Connessione…\`, il WebSocket non è connesso: guarda la Console.
+- Dietro tunnel Cloudflare usa il link \`https://…trycloudflare.com\`, non \`http://IP-di-casa\`.
+
+### La chat non invia
+
+- Max 120 caratteri.
+- Anti-flood: 1 messaggio ogni 400 ms.
+- Il server fa solo relay: nessuna cronologia salvata.
+
+---
+
+## 7. Struttura dei file
+
+\`\`\`
+server.js      server HTTP + WebSocket (protocollo binario a delta)
+public/
+  index.html   interfaccia (HUD, menu, chat, comandi touch)
+  game.js      logica client (mappa, three.js, fisica, rete)
+package.json
+\`\`\`
+
+Protocollo di rete in cima a \`server.js\`: frame binari little-endian quantizzati. Client → server: \`POS\` / \`ENTER\` / \`EXIT\` / \`CHAT\`. Server → client: \`HELLO\` / \`VEHS\` / \`PADD\` / \`PDEL\` / \`DELTA\` / \`ENTER_OK\` / \`ENTER_FAIL\` / \`CHAT\`.
+
+---
+
+## 8. Riepilogo rapido
+
+\`\`\`bash
+# 1. installa
+npm init -y
+npm install express ws maplibre-gl three
+npm install cloudflared          # solo se vuoi il tunnel
+
+# 2. avvia in LAN
+node server.js
+
+# 3. oppure avvia su Internet
+node server.js -internet
+\`\`\`
+
+Buon divertimento!`;
+
+// --- mini renderer Markdown (headings, liste, code, tabelle, blockquote, link) ---
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function inline(s) {
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, (_, c) => '<code>' + c + '</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  s = s.replace(/&lt;(https?:\/\/[^&]+)&gt;/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  return s;
+}
+function renderMd(md) {
+  const lines = md.split('\n');
+  let html = '', i = 0;
+  while (i < lines.length) {
+    let line = lines[i];
+    if (/^```/.test(line)) {
+      const lang = line.slice(3).trim(); i++;
+      const buf = [];
+      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+      i++;
+      html += '<pre><code' + (lang ? ' class="lang-' + esc(lang) + '"' : '') + '>' + esc(buf.join('\n')) + '</code></pre>';
+      continue;
+    }
+    if (/^#{1,6}\s/.test(line)) {
+      const m = line.match(/^(#{1,6})\s+(.*)$/);
+      html += '<h' + m[1].length + '>' + inline(m[2]) + '</h' + m[1].length + '>';
+      i++; continue;
+    }
+    if (/^\s*$/.test(line)) { i++; continue; }
+    if (/^---+$/.test(line.trim())) { html += '<hr>'; i++; continue; }
+    if (/^>\s?/.test(line)) {
+      const buf = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ''));
+      html += '<blockquote>' + inline(buf.join(' ')) + '</blockquote>';
+      continue;
+    }
+    if (/^\|.*\|$/.test(line.trim())) {
+      const rows = [];
+      while (i < lines.length && /^\|.*\|$/.test(lines[i].trim())) rows.push(lines[i++]);
+      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      let table = '<table>';
+      table += '<thead><tr>' + cells(rows[0]).map(c => '<th>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>';
+      for (let r = 2; r < rows.length; r++) table += '<tr>' + cells(rows[r]).map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>';
+      table += '</tbody></table>';
+      html += table; continue;
+    }
+    if (/^\s*[-*+]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && (/^\s*[-*+]\s+/.test(lines[i]) || /^\s{2,}\S/.test(lines[i]))) {
+        if (/^\s*[-*+]\s+/.test(lines[i])) items.push(lines[i].replace(/^\s*[-*+]\s+/, ''));
+        else items[items.length - 1] += ' ' + lines[i].trim();
+        i++;
+      }
+      html += '<ul>' + items.map(t => '<li>' + inline(t) + '</li>').join('') + '</ul>';
+      continue;
+    }
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+\.\s+/, ''));
+      html += '<ol>' + items.map(t => '<li>' + inline(t) + '</li>').join('') + '</ol>';
+      continue;
+    }
+    const para = [line]; i++;
+    while (i < lines.length && lines[i].trim() && !/^(```|#{1,6}\s|>|\s*[-*+]\s|\s*\d+\.\s|\|.*\||---+$)/.test(lines[i])) para.push(lines[i++]);
+    html += '<p>' + inline(para.join(' ')) + '</p>';
+  }
+  return html;
+}
+
+document.getElementById('src').value = MD;
+document.getElementById('render').innerHTML = renderMd(MD);
+
+// scarica README.md
+document.getElementById('btn-download').onclick = () => {
+  const blob = new Blob([MD], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'README.md';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('README.md scaricato');
+};
+
+// copia markdown negli appunti
+document.getElementById('btn-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(MD); toast('Markdown copiato'); }
+  catch { toast('Copia non riuscita: seleziona il testo a destra'); }
+};
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1800);
+}
+</script>
+</body>
+</html>
