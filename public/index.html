@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Real Life</title>
+<link rel="stylesheet" href="/vendor/maplibre-gl.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #111; font-family: system-ui, sans-serif; overscroll-behavior: none; }
+  /* cielo: sfumatura azzurra (se il browser non supporta il cielo di MapLibre, si vede questa) */
+  #map { position: absolute; inset: 0; touch-action: none; background: linear-gradient(#3f8fd8 0%, #8cc4ee 38%, #d6ecf8 62%, #e9f4fb 100%); }
+  .box { position: absolute; color: #fff; background: rgba(0,0,0,.55); border-radius: 10px; pointer-events: none; }
+  #speed { right: 16px; bottom: 48px; padding: 8px 16px; font-size: 22px; font-variant-numeric: tabular-nums; }
+  #prompt { left: 50%; bottom: 56px; transform: translateX(-50%); padding: 8px 18px; font-size: 16px; display: none; }
+  #status { right: 16px; top: 12px; padding: 6px 12px; font-size: 13px; }
+  #lookhint { left: 50%; top: 14px; transform: translateX(-50%); padding: 6px 14px; font-size: 13px; display: none; }
+
+  /* chat: in basso a sinistra, al massimo 5 righe visibili + scroll verticale */
+  #term { position: absolute; left: 12px; bottom: 16px; width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
+          display: none; padding: 8px 12px; border-radius: 10px; background: rgba(0,0,0,.68); z-index: 15;
+          font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #9ef0a8; }
+  #term.open { display: block; }
+  #termhist { max-height: calc(5 * 1.4em); overflow-y: auto; overscroll-behavior: contain;
+              scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }
+  #termhist > div { color: #cfd8dc; overflow-wrap: anywhere; }
+  #termhist:not(:empty) + .termline { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.12); }
+  .termline { display: flex; gap: 8px; align-items: center; }
+  #terminput { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: inherit; font: inherit; caret-color: #9ef0a8;
+               -webkit-user-select: text; user-select: text; }
+  #terminput::placeholder { color: rgba(158,240,168,.4); }
+
+  /* menu: trasparente */
+  #menu { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 20;
+          background: rgba(0,0,0,.22); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  #menu.open { display: flex; }
+  .panel { width: min(580px, 92vw); max-height: 86vh; overflow: auto; box-sizing: border-box; padding: 18px 22px 16px;
+           color: #fff; background: rgba(14,17,27,.58); border: 1px solid rgba(255,255,255,.16); border-radius: 14px;
+           -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .panel h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; color: #ffd166; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tabs button { flex: 1; padding: 8px 10px; font: inherit; font-size: 14px; color: #fff; cursor: pointer;
+                 background: rgba(255,255,255,.07); border: 1px solid transparent; border-radius: 8px; }
+  .tabs button.on { background: rgba(255,209,102,.18); border-color: rgba(255,209,102,.6); }
+  .tabs button:hover { background: rgba(255,255,255,.14); }
+  .tabs button:focus-visible, .key:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+  section { display: none; }
+  section.on { display: block; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14px; }
+  .slots { display: flex; gap: 6px; }
+  .key { min-width: 84px; padding: 5px 10px; font: inherit; font-size: 13px; color: #fff; cursor: pointer; text-align: center;
+         background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 6px; }
+  .key:hover { background: rgba(255,255,255,.18); }
+  .key.wait { color: #111; background: #ffd166; border-color: #ffd166; }
+  .hint { margin: 8px 0; font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,.7); }
+  .btn { margin-top: 10px; padding: 8px 16px; font: inherit; font-size: 14px; color: #fff; cursor: pointer;
+         background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; }
+  .btn:hover { background: rgba(255,255,255,.2); }
+  select { padding: 5px 8px; font: inherit; font-size: 13px; color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.25); border-radius: 6px; }
+  select option { color: #111; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: #ffd166; cursor: pointer; }
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 12px; color: rgba(255,255,255,.55); }
+  .foot .btn { margin-top: 0; }
+
+  .geo { flex-wrap: wrap; }
+  .geo input { width: 92px; padding: 5px 8px; font: inherit; font-size: 13px; color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.25); border-radius: 6px; }
+  .geo .key { min-width: 0; }
+
+  /* ===== comandi touch (compaiono solo su smartphone/tablet: il gioco aggiunge la classe "touch" al body) ===== */
+  #touch, #rotate { display: none; }
+  body.touch #touch { display: block; }
+  body.touch, body.touch #touch { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  #touch { position: fixed; inset: 0; z-index: 10; pointer-events: none; touch-action: none; }
+  #touch button, #joy { pointer-events: auto; touch-action: none; }
+  #touch button { font: inherit; color: #fff; cursor: pointer; background: rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.35); }
+  #touch button.hidden { display: none; }
+  #touch button.pressed, #touch button.on { background: rgba(255,209,102,.55); border-color: #ffd166; color: #111; }
+
+  /* pulsanti in alto a sinistra: menu, chat, centra inclinazione, schermo intero */
+  #topbtns { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; }
+  .tbtn { position: relative; width: 44px; height: 44px; border-radius: 12px; font-size: 20px; line-height: 1; padding: 0; }
+  .tbtn .badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
+                 border-radius: 9px; background: #e63946; color: #fff; font-size: 11px; line-height: 18px; text-align: center; display: none; }
+  .tbtn .badge.on { display: block; }
+
+  /* joystick: in basso a sinistra */
+  #joy { position: absolute; left: max(28px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom));
+         width: 150px; height: 150px; border-radius: 50%; background: rgba(0,0,0,.28); border: 2px solid rgba(255,255,255,.3); }
+  #joyknob { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+             background: rgba(255,255,255,.4); border: 2px solid rgba(255,255,255,.6); pointer-events: none; }
+  #joy.active #joyknob { background: rgba(255,209,102,.7); border-color: #ffd166; }
+
+  /* pulsanti d'azione: in basso a destra (sopra l'attribuzione della mappa) */
+  .act { position: absolute; border-radius: 50%; font-size: 16px; font-weight: 600; padding: 0; }
+  #tb-act    { right: max(20px, env(safe-area-inset-right));  bottom: max(34px, calc(env(safe-area-inset-bottom) + 10px)); width: 84px; height: 84px; }
+  #tb-sprint { right: calc(max(20px, env(safe-area-inset-right)) + 96px); bottom: max(34px, calc(env(safe-area-inset-bottom) + 10px)); width: 64px; height: 64px; font-size: 14px; }
+  #tb-up     { right: max(20px, env(safe-area-inset-right));  bottom: calc(max(34px, env(safe-area-inset-bottom) + 10px) + 100px); width: 64px; height: 64px; font-size: 22px; }
+  #tb-down   { right: calc(max(20px, env(safe-area-inset-right)) + 80px); bottom: calc(max(34px, env(safe-area-inset-bottom) + 10px) + 80px); width: 64px; height: 64px; font-size: 22px; }
+
+  /* adattamenti per touch */
+  body.touch #prompt, body.touch #lookhint { display: none !important; }
+  body.touch #speed { top: max(12px, env(safe-area-inset-top)); bottom: auto; right: auto; left: 50%; transform: translateX(-50%); padding: 4px 14px; font-size: 18px; }
+  body.touch #status { top: max(12px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); }
+  body.touch #term { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 54px); left: max(12px, env(safe-area-inset-left)); }
+  body.touch .kbonly { display: none; }
+  body.touch .panel { max-height: 90vh; padding: 12px 16px; }
+
+  /* telefono in verticale: invito a ruotarlo */
+  #rotate { position: fixed; inset: 0; z-index: 40; align-items: center; justify-content: center; text-align: center;
+            background: rgba(14,17,27,.92); color: #fff; font-size: 16px; line-height: 1.5; padding: 24px; }
+  #rotate b { display: block; font-size: 48px; margin-bottom: 8px; color: #ffd166; }
+  @media (orientation: portrait) { body.touch #rotate { display: flex; } }
+  </style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="status" class="box"><span id="stat">○ Connessione…</span></div>
+<div id="lookhint" class="box">Clicca sulla mappa per guardarti intorno col mouse</div>
+<div id="prompt" class="box"></div>
+<div id="speed" class="box">0 km/h</div>
+
+<div id="term">
+  <div id="termhist"></div>
+  <div class="termline"><span>&gt;</span><input id="terminput" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Scrivi e premi Invio"></div>
+</div>
+
+<!-- comandi touch: visibili solo su dispositivi touch -->
+<div id="touch">
+  <div id="topbtns">
+    <button class="tbtn" id="tb-menu" aria-label="Menu">☰</button>
+    <button class="tbtn" id="tb-chat" aria-label="Chat">💬<span class="badge" id="tb-badge"></span></button>
+    <button class="tbtn hidden" id="tb-calib" aria-label="Centra l'inclinazione del telefono">⊙</button>
+    <button class="tbtn" id="tb-full" aria-label="Schermo intero">⛶</button>
+  </div>
+  <div id="joy" aria-label="Joystick"><div id="joyknob"></div></div>
+  <button class="act hidden" id="tb-up" aria-label="Sali di quota">▲</button>
+  <button class="act hidden" id="tb-down" aria-label="Scendi di quota">▼</button>
+  <button class="act" id="tb-sprint">Corri</button>
+  <button class="act hidden" id="tb-act">Sali</button>
+</div>
+
+<div id="menu">
+  <div class="panel" role="dialog" aria-label="Menu">
+    <h2>Menu</h2>
+    <div class="tabs">
+      <button data-tab="kb" class="on">Tastiera</button>
+      <button data-tab="ctl">Controlli</button>
+      <button data-tab="game">Gioco</button>
+      <button data-tab="video">Video</button>
+    </div>
+    <section id="tab-kb" class="on"></section>
+    <section id="tab-ctl"></section>
+    <section id="tab-game"></section>
+    <section id="tab-video"></section>
+    <div class="foot"><span class="kbonly">Esc per chiudere</span><button class="btn" id="btn-close">Chiudi</button></div>
+  </div>
+</div>
+
+<div id="rotate"><div><b>↻</b>Ruota il telefono in orizzontale per giocare</div></div>
+
+<script src="/vendor/maplibre-gl.js"></script>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js" } }</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
